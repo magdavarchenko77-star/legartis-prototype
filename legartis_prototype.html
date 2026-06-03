@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Legartis — Review Request Generator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #F8F9FA;
+    color: #1E293B;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #1A1A2E;
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 3px solid #F97316;
+  }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: #F97316; }
+  header h1 { font-size: 16px; color: #fff; font-weight: 600; }
+  header span { font-size: 13px; color: #64748B; margin-left: 4px; }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .card h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #F97316;
+    margin-bottom: 1.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .field { margin-bottom: 1rem; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 5px;
+  }
+
+  select, input[type="text"] {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1E293B;
+    background: #fff;
+    appearance: none;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  select:focus, input:focus { border-color: #F97316; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .mechanic-grid { display: flex; flex-direction: column; gap: 8px; }
+  .mechanic-option {
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .mechanic-option:hover { border-color: #F97316; background: #FFF7F0; }
+  .mechanic-option.active { border-color: #F97316; background: #FFF7F0; }
+  .mechanic-option input[type="radio"] { margin-top: 2px; accent-color: #F97316; flex-shrink: 0; }
+  .mechanic-label { font-size: 13px; font-weight: 600; color: #1E293B; }
+  .mechanic-desc { font-size: 11px; color: #64748B; margin-top: 2px; }
+
+  .generate-btn {
+    width: 100%;
+    background: #F97316;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: background 0.15s;
+  }
+  .generate-btn:hover { background: #EA6A0A; }
+  .generate-btn:disabled { background: #CBD5E1; cursor: not-allowed; }
+
+  .output-card { display: none; }
+  .output-card.visible { display: block; }
+
+  .email-header {
+    background: #1A1A2E;
+    border-radius: 8px 8px 0 0;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: #F97316;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .email-meta-name { font-size: 13px; font-weight: 600; color: #fff; }
+  .email-meta-role { font-size: 11px; color: #64748B; }
+  .platform-tag {
+    margin-left: auto;
+    background: #F97316;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .email-body-wrap {
+    border: 1px solid #E2E8F0;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 16px;
+    background: #fff;
+  }
+  .subject-line {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1E293B;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #F1F5F9;
+  }
+  .email-text {
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.75;
+    white-space: pre-wrap;
+  }
+  .magic-link {
+    display: inline-block;
+    margin: 8px 0;
+    padding: 8px 16px;
+    background: #FFF7F0;
+    border: 1px solid #F97316;
+    border-radius: 6px;
+    color: #F97316;
+    font-weight: 600;
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .props-strip {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: #F8F9FA;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #94A3B8;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .prop-tag {
+    background: #E2E8F0;
+    color: #64748B;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .copy-btn {
+    padding: 7px 14px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 12px;
+    color: #64748B;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { border-color: #F97316; color: #F97316; }
+  .copy-confirm { font-size: 12px; color: #16A34A; display: none; align-items: center; gap: 4px; }
+  .copy-confirm.show { display: flex; }
+
+  .loading {
+    text-align: center;
+    padding: 2rem;
+    color: #94A3B8;
+    font-size: 13px;
+    display: none;
+  }
+  .loading.show { display: block; }
+  .spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 2px solid #E2E8F0;
+    border-top-color: #F97316;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .powered {
+    text-align: center;
+    font-size: 11px;
+    color: #CBD5E1;
+    margin-top: 1.5rem;
+  }
+  .powered strong { color: #F97316; }
+
+  @media (max-width: 700px) {
+    .container { grid-template-columns: 1fr; }
+    .field-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-dot"></div>
+  <h1>Legartis <span>/ Review Request Generator</span></h1>
+</header>
+
+<div class="container">
+
+  <!-- LEFT: Input form -->
+  <div class="card">
+    <h2>HubSpot contact properties</h2>
+
+    <div class="field-row">
+      <div class="field">
+        <label>First name</label>
+        <input type="text" id="fname" placeholder="e.g. Thomas" value="Thomas">
+      </div>
+      <div class="field">
+        <label>Job title</label>
+        <select id="jobtitle">
+          <option>Legal Counsel</option>
+          <option>Head of Legal</option>
+          <option>Head of Procurement</option>
+          <option>Compliance Officer</option>
+          <option>General Counsel</option>
+          <option>Contract Manager</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Industry</label>
+        <select id="industry">
+          <option>Financial Services</option>
+          <option>Manufacturing</option>
+          <option>Technology / SaaS</option>
+          <option>Healthcare</option>
+          <option>Insurance</option>
+          <option>Retail / E-commerce</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Primary use case</label>
+        <select id="usecase">
+          <option value="contract review and approval">Contract review &amp; approval</option>
+          <option value="compliance monitoring">Compliance monitoring</option>
+          <option value="vendor contract management">Vendor contract management</option>
+          <option value="NDA management">NDA management</option>
+          <option value="legal knowledge sharing">Legal knowledge sharing</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Most-used feature</label>
+        <select id="feature">
+          <option value="automated contract analysis">Automated contract analysis</option>
+          <option value="collaborative review workflows">Collaborative review workflows</option>
+          <option value="clause library">Clause library</option>
+          <option value="risk flagging">Risk flagging</option>
+          <option value="legal Q&A assistant">Legal Q&amp;A assistant</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Review platform</label>
+        <select id="platform">
+          <option>G2</option>
+          <option>Capterra</option>
+          <option>OMR Reviews</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Activation mechanic</label>
+      <div class="mechanic-grid">
+        <label class="mechanic-option active" onclick="selectMechanic(this, 'expertise')">
+          <input type="radio" name="mechanic" value="expertise" checked>
+          <div>
+            <div class="mechanic-label">Your expertise, published</div>
+            <div class="mechanic-desc">Reciprocity — share benchmark data before the ask</div>
+          </div>
+        </label>
+        <label class="mechanic-option" onclick="selectMechanic(this, 'roundtable')">
+          <input type="radio" name="mechanic" value="roundtable">
+          <div>
+            <div class="mechanic-label">Legal Innovators Roundtable</div>
+            <div class="mechanic-desc">Status — invite-only peer session as reward</div>
+          </div>
+        </label>
+        <label class="mechanic-option" onclick="selectMechanic(this, 'donation')">
+          <input type="radio" name="mechanic" value="donation">
+          <div>
+            <div class="mechanic-label">Plant a tree / legal aid</div>
+            <div class="mechanic-desc">Donation — €15 to reforestation or access-to-justice</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <button class="generate-btn" id="genBtn" onclick="generate()">Generate personalized email</button>
+  </div>
+
+  <!-- RIGHT: Output -->
+  <div>
+    <div class="card output-card" id="outputCard">
+      <h2>Generated email</h2>
+      <div class="email-header">
+        <div class="avatar" id="avatar">TM</div>
+        <div>
+          <div class="email-meta-name" id="recipientName">Thomas M.</div>
+          <div class="email-meta-role" id="recipientRole">Legal Counsel · Financial Services</div>
+        </div>
+        <span class="platform-tag" id="platformTag">G2</span>
+      </div>
+      <div class="email-body-wrap">
+        <div class="subject-line" id="subjectLine">Subject: …</div>
+        <div class="email-text" id="emailText"></div>
+        <div class="action-row">
+          <button class="copy-btn" onclick="copyEmail()">Copy email</button>
+          <span class="copy-confirm" id="copyConfirm">✓ Copied to clipboard</span>
+        </div>
+      </div>
+      <div class="props-strip" id="propsStrip"></div>
+    </div>
+
+    <div class="loading" id="loadingEl">
+      <span class="spinner"></span>Generating personalized email via Claude API…
+    </div>
+
+    <div class="card" id="placeholderCard" style="text-align:center; padding: 2.5rem 1.5rem; color:#94A3B8;">
+      <div style="font-size:32px; margin-bottom:12px;">✦</div>
+      <div style="font-size:13px; line-height:1.6;">Fill in the contact properties on the left<br>and click <strong style="color:#F97316">Generate</strong> to create a personalized<br>review request email.</div>
+    </div>
+
+    <p class="powered">Powered by <strong>Claude API</strong> · Built as part of Legartis Case Study · Magda Varchenko 2026</p>
+  </div>
+
+</div>
+
+<script>
+let selectedMechanic = 'expertise';
+
+function selectMechanic(el, val) {
+  document.querySelectorAll('.mechanic-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  selectedMechanic = val;
+}
+
+const mechanicInstructions = {
+  expertise: (industry) => `Use a reciprocity / expertise angle. Before the ask, briefly acknowledge the user's professional expertise and position them as a thought leader whose peer community would benefit from their perspective. Mention a fictional but realistic benchmark: "Companies like yours in ${industry} are among the most advanced legal operations teams using Legartis." Frame the review as a contribution to the legal community, not a favor to us.`,
+  roundtable: () => `Use a status / exclusivity angle. Invite them to an exclusive "Legal Innovators Roundtable" — a small, invite-only peer session for senior legal and compliance leaders. Make clear that the roundtable invitation is extended to users who have shared their experience publicly. The tone is selective and collegial, not transactional.`,
+  donation: () => `Use a donation / values angle. For every verified review, Legartis donates €15 to a legal aid foundation that funds access to justice for people who cannot afford legal help. Frame this as shared professional values — as someone working in legal, they understand better than most why access to legal expertise matters.`
+};
+
+async function generate() {
+  const fname = document.getElementById('fname').value.trim() || 'there';
+  const title = document.getElementById('jobtitle').value;
+  const industry = document.getElementById('industry').value;
+  const usecase = document.getElementById('usecase').value;
+  const feature = document.getElementById('feature').value;
+  const platform = document.getElementById('platform').value;
+
+  document.getElementById('outputCard').classList.remove('visible');
+  document.getElementById('placeholderCard').style.display = 'none';
+  document.getElementById('loadingEl').classList.add('show');
+  document.getElementById('genBtn').disabled = true;
+
+  const prompt = `You are writing a personalized review request email on behalf of Legartis, a B2B Legal Workspace SaaS. The email should feel warm, professional, and tailored — not like a mass blast.
+
+Contact details from HubSpot:
+- First name: ${fname}
+- Job title: ${title}
+- Industry: ${industry}
+- Primary use case on Legartis: ${usecase}
+- Most-used feature: ${feature}
+- Target review platform: ${platform}
+
+Activation mechanic to use: ${mechanicInstructions[selectedMechanic](industry)}
+
+Write:
+1. A subject line (prefix with "Subject: ")
+2. The full email body
+
+Rules:
+- Maximum 180 words for the body
+- Tone: peer-to-peer, warm, never sycophantic
+- Reference their specific use case and feature naturally in one sentence
+- End with a clear single CTA: click the magic link to leave a review on ${platform}
+- Use [MAGIC_LINK] as placeholder for the review link
+- Sign off as: Nicole, Head of Marketing at Legartis
+- Do NOT mention gift cards, vouchers, or discounts
+- Write in English
+- Output ONLY the subject line and email body, nothing else`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '';
+    const subjectMatch = text.match(/Subject:\s*(.+)/i);
+    const subject = subjectMatch ? subjectMatch[1].trim() : 'Your experience matters to the legal community';
+    const body = text.replace(/Subject:\s*.+\n?/i, '').trim();
+
+    const initials = fname.charAt(0).toUpperCase() + (fname.length > 1 ? fname.charAt(1).toUpperCase() : '');
+    document.getElementById('avatar').textContent = initials;
+    document.getElementById('recipientName').textContent = fname + ' · ' + title;
+    document.getElementById('recipientRole').textContent = industry;
+    document.getElementById('platformTag').textContent = platform;
+    document.getElementById('subjectLine').textContent = 'Subject: ' + subject;
+    document.getElementById('emailText').textContent = body;
+
+    const mechLabels = { expertise: 'Reciprocity', roundtable: 'Status / roundtable', donation: 'Donation / values' };
+    document.getElementById('propsStrip').innerHTML =
+      [fname, title, industry, usecase, feature, platform, mechLabels[selectedMechanic]]
+        .map(v => `<span class="prop-tag">${v}</span>`).join('');
+
+    document.getElementById('loadingEl').classList.remove('show');
+    document.getElementById('outputCard').classList.add('visible');
+  } catch (e) {
+    document.getElementById('loadingEl').textContent = 'Something went wrong — please try again.';
+  }
+  document.getElementById('genBtn').disabled = false;
+}
+
+function copyEmail() {
+  const subject = document.getElementById('subjectLine').textContent;
+  const body = document.getElementById('emailText').textContent;
+  navigator.clipboard.writeText(subject + '\n\n' + body).then(() => {
+    const el = document.getElementById('copyConfirm');
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2500);
+  });
+}
+</script>
+</body>
+</html>
